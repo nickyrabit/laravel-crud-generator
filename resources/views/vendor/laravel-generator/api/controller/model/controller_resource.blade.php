@@ -9,6 +9,7 @@ use {{ $config->namespaces->apiRequest }}\Update{{ $config->modelNames->name }}A
 use {{ $config->namespaces->model }}\{{ $config->modelNames->name }};
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use {{ $config->namespaces->app }}\Http\Controllers\AppBaseController;
 use {{ $config->namespaces->apiResource }}\{{ $config->modelNames->name }}Resource;
 
@@ -18,24 +19,63 @@ class {{ $config->modelNames->name }}APIController extends AppBaseController
     {!! $docIndex !!}
     public function index(Request $request): JsonResponse
     {
-        $query = {{ $config->modelNames->name }}::query();
+        $model = new {{ $config->modelNames->name }}();
+        $query = $model->newQuery();
+        $columns = Schema::getColumnListing($model->getTable());
 
-        if ($request->get('skip')) {
-            $query->skip($request->get('skip'));
-        }
-        if ($request->get('limit')) {
-            $query->limit($request->get('limit'));
+        if ($search = $request->get('search')) {
+            $searchableColumns = $columns;
+            if ($request->get('search_columns')) {
+                $requestedColumns = is_array($request->get('search_columns'))
+                    ? $request->get('search_columns')
+                    : explode(',', (string) $request->get('search_columns'));
+                $searchableColumns = array_values(array_intersect($columns, $requestedColumns));
+            }
+
+            $query->where(function ($subQuery) use ($searchableColumns, $search) {
+                foreach ($searchableColumns as $column) {
+                    $subQuery->orWhere($column, 'LIKE', '%' . $search . '%');
+                }
+            });
         }
 
-        ${{ $config->modelNames->camelPlural }} = $query->get();
+        $filters = $request->get('filters', []);
+        if (is_array($filters)) {
+            foreach ($filters as $column => $value) {
+                if (in_array($column, $columns, true) && $value !== null && $value !== '') {
+                    $query->where($column, $value);
+                }
+            }
+        }
+
+        $perPage = (int) $request->get('per_page', 15);
+        if ($perPage <= 0) {
+            $perPage = 15;
+        }
+
+        ${{ $config->modelNames->camelPlural }} = $query->paginate($perPage)->appends($request->query());
+        ${{ $config->modelNames->camelPlural }}Resource = {{ $config->modelNames->name }}Resource::collection(${{ $config->modelNames->camelPlural }});
 
 @if($config->options->localized)
-        return $this->sendResponse(
-            {{ $config->modelNames->name }}Resource::collection(${{ $config->modelNames->camelPlural }}),
-            __('messages.retrieved', ['model' => __('models/{{ $config->modelNames->camelPlural }}.plural')])
-        );
+        return $this->sendResponse([
+            'items' => ${{ $config->modelNames->camelPlural }}Resource,
+            'meta' => [
+                'current_page' => ${{ $config->modelNames->camelPlural }}->currentPage(),
+                'per_page' => ${{ $config->modelNames->camelPlural }}->perPage(),
+                'total' => ${{ $config->modelNames->camelPlural }}->total(),
+                'last_page' => ${{ $config->modelNames->camelPlural }}->lastPage(),
+            ],
+        ], __('messages.retrieved', ['model' => __('models/{{ $config->modelNames->camelPlural }}.plural')]));
 @else
-        return $this->sendResponse({{ $config->modelNames->name }}Resource::collection(${{ $config->modelNames->camelPlural }}), '{{ $config->modelNames->humanPlural }} retrieved successfully');
+        return $this->sendResponse([
+            'items' => ${{ $config->modelNames->camelPlural }}Resource,
+            'meta' => [
+                'current_page' => ${{ $config->modelNames->camelPlural }}->currentPage(),
+                'per_page' => ${{ $config->modelNames->camelPlural }}->perPage(),
+                'total' => ${{ $config->modelNames->camelPlural }}->total(),
+                'last_page' => ${{ $config->modelNames->camelPlural }}->lastPage(),
+            ],
+        ], '{{ $config->modelNames->humanPlural }} retrieved successfully');
 @endif
     }
 

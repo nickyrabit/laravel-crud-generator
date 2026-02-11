@@ -50,10 +50,16 @@ class GeneratorBuilderController extends Controller
             $data = $this->prepareRelationshipData($data);
         }
 
-        $res = Artisan::call($data['commandType'], [
+        $arguments = [
             'model'         => $data['modelName'],
             '--jsonFromGUI' => json_encode($data),
-        ]);
+        ];
+
+        if (!empty($data['options']['prefix'])) {
+            $arguments['--prefix'] = $data['options']['prefix'];
+        }
+
+        Artisan::call($data['commandType'], $arguments);
         
         return Response::json('Files created successfully');
     }
@@ -87,10 +93,16 @@ class GeneratorBuilderController extends Controller
             throw new \Exception('Schema file must be Json');
         }
 
-        Artisan::call($data['commandType'], [
+        $arguments = [
             'model'        => $data['modelName'],
             '--fieldsFile' => $filePath,
-        ]);
+        ];
+
+        if (!empty($data['prefix'])) {
+            $arguments['--prefix'] = $data['prefix'];
+        }
+
+        Artisan::call($data['commandType'], $arguments);
 
         return Response::json(['message' => 'Files created successfully'], 200);
     }

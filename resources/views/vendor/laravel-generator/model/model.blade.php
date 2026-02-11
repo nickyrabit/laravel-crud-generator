@@ -23,9 +23,6 @@ class {{ $config->modelNames->name }} extends Model
 @if($customUpdatedAt)@tab()const UPDATED_AT = '{{ $customUpdatedAt }}';@nls(2)@endif
     public $fillable = [
         {!! $fillables !!},
-        'creator_id',
-        'editor_id',
-        'deleter_id',
         'active'
     ];
 

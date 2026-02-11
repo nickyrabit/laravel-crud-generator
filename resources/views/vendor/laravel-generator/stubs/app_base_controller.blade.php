@@ -4,7 +4,7 @@
 
 namespace {{ $namespaceApp }}Http\Controllers;
 
-use InfyOm\Generator\Utils\ResponseUtil;
+use App\Common\Support\ResponseUtil;
 
 /**
  * @OA\Server(url="/{{ $apiPrefix }}")
