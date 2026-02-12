@@ -1,6 +1,6 @@
 # Laravel CRUD Generator
 
-This project is a courtesy from [InfyomLabs](https://github.com/InfyOmLabs/laravel-generator). Shout out for the bois for making this possible with the fundamental code !
+This project is a courtesy from [InfyomLabs](https://github.com/InfyOmLabs/laravel-generator) and [AlbertoJr789](https://github.com/AlbertoJr789/laravel-crud-generator.git) . Shout out for the bois for making this possible with the fundamental code !
 
 This is a Laravel CRUD generator that allows you to automatically create models, controllers, views, migrations, and other files necessary for a complete CRUD. The generator uses customizable template files located in `resources/views/vendor/` that you can modify to meet your specific needs.
 
